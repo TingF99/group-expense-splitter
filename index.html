@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>群體分帳結清系統</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #1e293b;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px 24px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    header .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.45rem; }
+    header p { margin: 4px 0 0; font-size: .9rem; color: #cbd5e1; }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.08rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, background .15s;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-dark { background: #334155; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #1e293b; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+    .btn-light:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-sm { padding: 4px 9px; font-size: .8rem; }
+    input[type="text"], input[type="number"], select {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: .92rem;
+      background: #fff;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: .88rem;
+    }
+    .chip button {
+      background: transparent;
+      color: var(--muted);
+      padding: 0 3px;
+      font-size: .95rem;
+    }
+    .chip button:hover { color: var(--red); }
+    .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin: 8px 0 12px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .check-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .9rem;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { background: #f8fafc; color: #334155; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+    .badge-pos { background: var(--green-bg); color: var(--green); }
+    .badge-neg { background: var(--red-bg); color: var(--red); }
+    .badge-zero { background: #e2e8f0; color: #475569; }
+    .badge-info { background: #dbeafe; color: #1d4ed8; }
+    .transfer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #f8fafc;
+    }
+    .transfer-amount { font-weight: 700; color: var(--accent); font-size: 1rem; }
+    .ds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+    }
+    .ds-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: .85rem;
+    }
+    .ds-box .label { color: var(--muted); font-size: .78rem; }
+    .ds-box .val { font-weight: 700; font-size: .95rem; margin-top: 3px; word-break: break-word; }
+    .status-bar {
+      min-height: 22px;
+      font-size: .88rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .status-bar.error { color: var(--red); }
+    .lookup-result {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: .88rem;
+      display: none;
+    }
+    .empty { color: var(--muted); font-size: .9rem; padding: 10px 0; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div>
+        <h1>群體分帳結清系統</h1>
+        <p>資料結構實作：最大／最小堆積（結清配對）＋ 雙堆疊（Undo / Redo）＋ 雜湊表（O(1) 查詢與餘額索引）</p>
+      </div>
+      <div class="toolbar">
+        <button id="btn-undo" class="btn-light" disabled>復原 Undo (<span id="undo-count">0</span>)</button>
+        <button id="btn-redo" class="btn-light" disabled>重做 Redo (<span id="redo-count">0</span>)</button>
+        <button id="btn-load-demo" class="btn-primary">載入範例群組</button>
+        <button id="btn-clear-all" class="btn-danger">清空重置</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="status-msg" class="status-bar"></div>
+
+    <div class="grid-2">
+      <!-- 成員管理 -->
+      <section class="card">
+        <h2>1. 群組成員管理</h2>
+        <div class="toolbar">
+          <input id="member-name" type="text" placeholder="輸入成員姓名（如：小明）" style="flex:1; min-width:160px;">
+          <button id="btn-add-member" class="btn-primary">新增成員</button>
+        </div>
+        <div id="members-list" class="chips"></div>
+      </section>
+
+      <!-- 雜湊表編號查詢 -->
+      <section class="card">
+        <h2>2. 消費編號查詢（雜湊表 Map O(1)）</h2>
+        <div class="toolbar">
+          <input id="lookup-id" type="text" placeholder="輸入消費編號（如：E0001）" style="flex:1; min-width:160px;">
+          <button id="btn-lookup" class="btn-dark">立即查詢</button>
+        </div>
+        <div id="lookup-result" class="lookup-result"></div>
+      </section>
+    </div>
+
+    <!-- 新增消費 -->
+    <section class="card">
+      <h2>3. 新增一筆消費紀錄</h2>
+      <div class="form-row">
+        <input id="exp-title" type="text" placeholder="消費項目（如：晚餐燒肉）">
+        <input id="exp-amount" type="number" min="1" step="1" placeholder="金額（整數元）">
+        <select id="exp-payer"></select>
+      </div>
+      <div class="toolbar" style="justify-content: space-between;">
+        <span style="font-size:.88rem; color:#475569;">分攤成員（餘數自動 +1 分配給前幾位，確保總和精準等於總金額）：</span>
+        <button id="btn-select-all" type="button" class="btn-light btn-sm">全選分攤人</button>
+      </div>
+      <div id="exp-participants" class="check-group"></div>
+      <button id="btn-add-exp" class="btn-primary">新增消費並重算結清</button>
+    </section>
+
+    <div class="grid-2">
+      <!-- 淨餘額總覽 -->
+      <section class="card">
+        <h2>
+          <span>4. 成員淨餘額</span>
+          <span id="balance-sum-badge" class="badge badge-zero">總和校驗：0 元</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>成員</th>
+                <th>淨餘額（元）</th>
+                <th>狀態</th>
+              </tr>
+            </thead>
+            <tbody id="balances-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 最小轉帳結清 -->
+      <section class="card">
+        <h2>
+          <span>5. 最小轉帳結清建議（Max/Min Heap）</span>
+          <span id="transfer-compare" class="badge badge-info">0 筆轉帳</span>
+        </h2>
+        <div id="settlement-list"></div>
+      </section>
+    </div>
+
+    <!-- 消費紀錄明細 -->
+    <section class="card">
+      <h2>6. 消費紀錄明細</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>編號</th>
+              <th>項目</th>
+              <th>金額</th>
+              <th>先付人</th>
+              <th>分攤明細</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="expenses-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 資料結構即時狀態 -->
+    <section class="card">
+      <h2>資料結構即時狀態檢視</h2>
+      <div class="ds-grid">
+        <div class="ds-box">
+          <div class="label">Max-Heap 堆積頂端（最大債權人）</div>
+          <div id="ds-max-top" class="val">空</div>
+        </div>
+        <div class="ds-box">
+          <div class="label">Min-Heap 堆積頂端（最大債務人）</div>
+          <div id="ds-min-top" class="val">空</div>
+        </div>
+        <div class="ds-box">
+          <div class="label">Undo Stack 深度 / 頂端動作</div>
+          <div id="ds-undo-top" class="val">0 / 無</div>
+        </div>
+        <div class="ds-box">
+          <div class="label">Redo Stack 深度 / 頂端動作</div>
+          <div id="ds-redo-top" class="val">0 / 無</div>
+        </div>
+        <div class="ds-box">
+          <div class="label">Hash Table（Map）筆數</div>
+          <div id="ds-map-size" class="val">成員 0 / 消費 0</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 核心資料結構實作：BinaryHeap (Max/Min) 與 Stack
+    // =========================================================
+    class BinaryHeap {
+      constructor(compareFn) {
+        this.data = [];
+        this.compare = compareFn; // 回傳 true 代表 a 優先權高於 b
+      }
+      size() { return this.data.length; }
+      isEmpty() { return this.data.length === 0; }
+      peek() { return this.data.length > 0 ? this.data[0] : null; }
+      push(value) {
+        this.data.push(value);
+        this._siftUp(this.data.length - 1);
+      }
+      pop() {
+        if (this.data.length === 0) return null;
+        const top = this.data[0];
+        const last = this.data.pop();
+        if (this.data.length > 0) {
+          this.data[0] = last;
+          this._siftDown(0);
+        }
+        return top;
+      }
+      _siftUp(idx) {
+        while (idx > 0) {
+          const parent = (idx - 1) >> 1;
+          if (this.compare(this.data[idx], this.data[parent])) {
+            [this.data[idx], this.data[parent]] = [this.data[parent], this.data[idx]];
+            idx = parent;
+          } else {
+            break;
+          }
+        }
+      }
+      _siftDown(idx) {
+        const n = this.data.length;
+        while (true) {
+          const left = idx * 2 + 1;
+          const right = idx * 2 + 2;
+          let best = idx;
+          if (left < n && this.compare(this.data[left], this.data[best])) best = left;
+          if (right < n && this.compare(this.data[right], this.data[best])) best = right;
+          if (best === idx) break;
+          [this.data[idx], this.data[best]] = [this.data[best], this.data[idx]];
+          idx = best;
+        }
+      }
+    }
+
+    class Stack {
+      constructor() { this.items = []; }
+      push(item) { this.items.push(item); }
+      pop() { return this.items.pop() || null; }
+      peek() { return this.items.length > 0 ? this.items[this.items.length - 1] : null; }
+      clear() { this.items.length = 0; }
+      size() { return this.items.length; }
+    }
+
+    // =========================================================
+    // 2. 系統狀態：雜湊表 (Map) 與雙堆疊 (Undo/Redo)
+    // =========================================================
+    const STORAGE_KEY = "group_expense_splitter_v1";
+
+    const membersById = new Map();   // key: memberId (M01) -> { id, name }
+    let memberOrder = [];
+    const expensesById = new Map();  // key: expenseId (E0001) -> expense object
+    let expenseOrder = [];
+    const balanceMap = new Map();    // key: memberId -> integer net balance
+
+    let nextMemberSeq = 1;
+    let nextExpenseSeq = 1;
+
+    const undoStack = new Stack();
+    const redoStack = new Stack();
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtMemberId(num) {
+      return "M" + String(num).padStart(2, "0");
+    }
+
+    function fmtExpenseId(num) {
+      return "E" + String(num).padStart(4, "0");
+    }
+
+    function cloneState() {
+      return {
+        members: memberOrder.map(id => ({ ...membersById.get(id) })),
+        expenses: expenseOrder.map(id => {
+          const e = expensesById.get(id);
+          return { ...e, shares: { ...e.shares } };
+        }),
+        nextMemberSeq,
+        nextExpenseSeq
+      };
+    }
+
+    function loadStateObject(snap) {
+      membersById.clear();
+      expensesById.clear();
+      balanceMap.clear();
+      memberOrder = [];
+      expenseOrder = [];
+
+      for (const m of snap.members) {
+        membersById.set(m.id, { ...m });
+        memberOrder.push(m.id);
+        balanceMap.set(m.id, 0);
+      }
+      for (const e of snap.expenses) {
+        const copy = { ...e, shares: { ...e.shares } };
+        expensesById.set(copy.id, copy);
+        expenseOrder.push(copy.id);
+        applyExpenseEffect(copy, 1);
+      }
+      nextMemberSeq = snap.nextMemberSeq;
+      nextExpenseSeq = snap.nextExpenseSeq;
+    }
+
+    function applyExpenseEffect(exp, sign) {
+      // sign = +1 代表套用消費；sign = -1 代表反向抵消
+      balanceMap.set(exp.payerId, (balanceMap.get(exp.payerId) || 0) + sign * exp.amount);
+      for (const [pid, share] of Object.entries(exp.shares)) {
+        balanceMap.set(pid, (balanceMap.get(pid) || 0) - sign * share);
+      }
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cloneState()));
+      } catch (_) {}
+    }
+
+    function initFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members) && Array.isArray(parsed.expenses)) {
+            loadStateObject(parsed);
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // =========================================================
+    // 3. 命令執行與雙堆疊 Undo / Redo
+    // =========================================================
+    function applyCommand(cmd, mode) {
+      if (cmd.type === "ADD_MEMBER") {
+        if (mode === "do") {
+          membersById.set(cmd.member.id, { ...cmd.member });
+          memberOrder.push(cmd.member.id);
+          balanceMap.set(cmd.member.id, 0);
+        } else {
+          membersById.delete(cmd.member.id);
+          balanceMap.delete(cmd.member.id);
+          memberOrder = memberOrder.filter(id => id !== cmd.member.id);
+        }
+      } else if (cmd.type === "REMOVE_MEMBER") {
+        if (mode === "do") {
+          membersById.delete(cmd.member.id);
+          balanceMap.delete(cmd.member.id);
+          memberOrder.splice(cmd.index, 1);
+        } else {
+          membersById.set(cmd.member.id, { ...cmd.member });
+          balanceMap.set(cmd.member.id, 0);
+          memberOrder.splice(cmd.index, 0, cmd.member.id);
+        }
+      } else if (cmd.type === "ADD_EXPENSE") {
+        if (mode === "do") {
+          const copy = { ...cmd.expense, shares: { ...cmd.expense.shares } };
+          expensesById.set(copy.id, copy);
+          expenseOrder.push(copy.id);
+          applyExpenseEffect(copy, 1);
+        } else {
+          expensesById.delete(cmd.expense.id);
+          expenseOrder = expenseOrder.filter(id => id !== cmd.expense.id);
+          applyExpenseEffect(cmd.expense, -1);
+        }
+      } else if (cmd.type === "DELETE_EXPENSE") {
+        if (mode === "do") {
+          expensesById.delete(cmd.expense.id);
+          expenseOrder.splice(cmd.index, 1);
+          applyExpenseEffect(cmd.expense, -1);
+        } else {
+          const copy = { ...cmd.expense, shares: { ...cmd.expense.shares } };
+          expensesById.set(copy.id, copy);
+          expenseOrder.splice(cmd.index, 0, copy.id);
+          applyExpenseEffect(copy, 1);
+        }
+      } else if (cmd.type === "BATCH_REPLACE") {
+        loadStateObject(mode === "do" ? cmd.after : cmd.before);
+      }
+    }
+
+    function executeAction(cmd, message) {
+      applyCommand(cmd, "do");
+      undoStack.push(cmd);
+      redoStack.clear();
+      saveStorage();
+      setStatus(message, false);
+      render();
+    }
+
+    function undoAction() {
+      const cmd = undoStack.pop();
+      if (!cmd) return;
+      applyCommand(cmd, "undo");
+      redoStack.push(cmd);
+      saveStorage();
+      setStatus("已復原：" + cmd.label, false);
+      render();
+    }
+
+    function redoAction() {
+      const cmd = redoStack.pop();
+      if (!cmd) return;
+      applyCommand(cmd, "do");
+      undoStack.push(cmd);
+      saveStorage();
+      setStatus("已重做：" + cmd.label, false);
+      render();
+    }
+
+    // =========================================================
+    // 4. 貪婪法最小轉帳結清（Max-Heap + Min-Heap）
+    // =========================================================
+    function computeSettlement() {
+      const maxHeap = new BinaryHeap((a, b) => a.amount > b.amount);
+      const minHeap = new BinaryHeap((a, b) => a.amount < b.amount);
+
+      for (const id of memberOrder) {
+        const bal = balanceMap.get(id) || 0;
+        const member = membersById.get(id);
+        if (!member) continue;
+        if (bal > 0) maxHeap.push({ id, name: member.name, amount: bal });
+        else if (bal < 0) minHeap.push({ id, name: member.name, amount: bal });
+      }
+
+      const maxTopBefore = maxHeap.peek() ? { ...maxHeap.peek() } : null;
+      const minTopBefore = minHeap.peek() ? { ...minHeap.peek() } : null;
+      const transactions = [];
+
+      while (!maxHeap.isEmpty() && !minHeap.isEmpty()) {
+        const creditor = maxHeap.pop();
+        const debtor = minHeap.pop();
+        const transfer = Math.min(creditor.amount, -debtor.amount);
+
+        transactions.push({
+          fromName: debtor.name,
+          toName: creditor.name,
+          amount: transfer
+        });
+
+        const credRemain = creditor.amount - transfer;
+        const debtRemain = debtor.amount + transfer;
+        if (credRemain > 0) maxHeap.push({ ...creditor, amount: credRemain });
+        if (debtRemain < 0) minHeap.push({ ...debtor, amount: debtRemain });
+      }
+
+      let rawTransfers = 0;
+      for (const id of expenseOrder) {
+        const exp = expensesById.get(id);
+        for (const pid of Object.keys(exp.shares)) {
+          if (pid !== exp.payerId && exp.shares[pid] > 0) rawTransfers += 1;
+        }
+      }
+
+      return { transactions, maxTopBefore, minTopBefore, rawTransfers };
+    }
+
+    // =========================================================
+    // 5. 介面渲染與事件處理
+    // =========================================================
+    function setStatus(text, isError) {
+      const el = document.getElementById("status-msg");
+      el.textContent = text;
+      el.className = isError ? "status-bar error" : "status-bar";
+    }
+
+    function render() {
+      // 1. 成員 chips 與表單選項
+      const prevPayer = document.getElementById("exp-payer").value;
+      const membersListEl = document.getElementById("members-list");
+      const payerEl = document.getElementById("exp-payer");
+      const partEl = document.getElementById("exp-participants");
+
+      if (memberOrder.length === 0) {
+        membersListEl.innerHTML = '<span class="empty">尚未新增成員，可先點右上角「載入範例群組」</span>';
+        payerEl.innerHTML = '<option value="">請先新增成員</option>';
+        partEl.innerHTML = '<span class="empty">尚無成員可勾選</span>';
+      } else {
+        membersListEl.innerHTML = memberOrder.map(id => {
+          const m = membersById.get(id);
+          return `<span class="chip">${escapeHtml(m.name)} <small style="color:#64748b">(${m.id})</small><button type="button" data-remove-member="${m.id}" title="移除成員">×</button></span>`;
+        }).join("");
+
+        payerEl.innerHTML = memberOrder.map(id => {
+          const m = membersById.get(id);
+          return `<option value="${m.id}">先付人：${escapeHtml(m.name)}</option>`;
+        }).join("");
+        if (membersById.has(prevPayer)) payerEl.value = prevPayer;
+
+        partEl.innerHTML = memberOrder.map(id => {
+          const m = membersById.get(id);
+          return `<label><input type="checkbox" class="part-check" value="${m.id}" checked> ${escapeHtml(m.name)}</label>`;
+        }).join("");
+      }
+
+      // 2. 成員淨餘額
+      const balancesTbody = document.getElementById("balances-tbody");
+      let totalSum = 0;
+      if (memberOrder.length === 0) {
+        balancesTbody.innerHTML = '<tr><td colspan="3" class="empty">尚無資料</td></tr>';
+      } else {
+        balancesTbody.innerHTML = memberOrder.map(id => {
+          const m = membersById.get(id);
+          const bal = balanceMap.get(id) || 0;
+          totalSum += bal;
+          let badge = '<span class="badge badge-zero">已結清</span>';
+          let balText = "0";
+          if (bal > 0) {
+            badge = '<span class="badge badge-pos">應收</span>';
+            balText = `+${bal}`;
+          } else if (bal < 0) {
+            badge = '<span class="badge badge-neg">應付</span>';
+            balText = `${bal}`;
+          }
+          return `<tr><td>${escapeHtml(m.name)}</td><td style="font-weight:700">${balText}</td><td>${badge}</td></tr>`;
+        }).join("");
+      }
+      const sumBadge = document.getElementById("balance-sum-badge");
+      sumBadge.textContent = `總和校驗：${totalSum} 元`;
+      sumBadge.className = totalSum === 0 ? "badge badge-pos" : "badge badge-neg";
+
+      // 3. 最小轉帳結清
+      const { transactions, maxTopBefore, minTopBefore, rawTransfers } = computeSettlement();
+      const settleEl = document.getElementById("settlement-list");
+      const cmpBadge = document.getElementById("transfer-compare");
+
+      if (rawTransfers > 0) {
+        cmpBadge.textContent = `原始 ${rawTransfers} 筆 → 結清 ${transactions.length} 筆`;
+      } else {
+        cmpBadge.textContent = `${transactions.length} 筆轉帳`;
+      }
+
+      if (transactions.length === 0) {
+        settleEl.innerHTML = '<div class="empty">目前沒有需要轉帳的金額（全部已結清）</div>';
+      } else {
+        settleEl.innerHTML = transactions.map((t, i) => `
+          <div class="transfer-item">
+            <div><strong>步驟 ${i + 1}：</strong>${escapeHtml(t.fromName)} → ${escapeHtml(t.toName)}</div>
+            <div class="transfer-amount">NT$ ${t.amount}</div>
+          </div>
+        `).join("");
+      }
+
+      // 4. 消費明細
+      const expTbody = document.getElementById("expenses-tbody");
+      if (expenseOrder.length === 0) {
+        expTbody.innerHTML = '<tr><td colspan="6" class="empty">尚無消費紀錄</td></tr>';
+      } else {
+        expTbody.innerHTML = [...expenseOrder].reverse().map(id => {
+          const e = expensesById.get(id);
+          const payer = membersById.get(e.payerId);
+          const shareText = Object.entries(e.shares)
+            .map(([pid, amt]) => `${escapeHtml(membersById.get(pid)?.name || pid)} ${amt}`)
+            .join("、");
+          return `
+            <tr>
+              <td><code>${e.id}</code></td>
+              <td>${escapeHtml(e.title)}</td>
+              <td>${e.amount}</td>
+              <td>${escapeHtml(payer ? payer.name : e.payerId)}</td>
+              <td>${shareText}</td>
+              <td><button type="button" class="btn-danger btn-sm" data-del-exp="${e.id}">刪除</button></td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      // 5. Undo / Redo 按鈕與資料結構即時檢視
+      document.getElementById("btn-undo").disabled = undoStack.size() === 0;
+      document.getElementById("btn-redo").disabled = redoStack.size() === 0;
+      document.getElementById("undo-count").textContent = undoStack.size();
+      document.getElementById("redo-count").textContent = redoStack.size();
+
+      document.getElementById("ds-max-top").textContent = maxTopBefore
+        ? `${maxTopBefore.name} (+${maxTopBefore.amount})` : "空";
+      document.getElementById("ds-min-top").textContent = minTopBefore
+        ? `${minTopBefore.name} (${minTopBefore.amount})` : "空";
+      const uTop = undoStack.peek();
+      const rTop = redoStack.peek();
+      document.getElementById("ds-undo-top").textContent =
+        `${undoStack.size()} / ${uTop ? uTop.label : "無"}`;
+      document.getElementById("ds-redo-top").textContent =
+        `${redoStack.size()} / ${rTop ? rTop.label : "無"}`;
+      document.getElementById("ds-map-size").textContent =
+        `成員 ${membersById.size} / 消費 ${expensesById.size}`;
+    }
+
+    // 新增成員
+    document.getElementById("btn-add-member").addEventListener("click", () => {
+      const input = document.getElementById("member-name");
+      const name = input.value.trim();
+      if (!name) return setStatus("請輸入成員姓名", true);
+      for (const m of membersById.values()) {
+        if (m.name === name) return setStatus(`成員「${name}」已存在`, true);
+      }
+      const member = { id: fmtMemberId(nextMemberSeq++), name };
+      input.value = "";
+      executeAction({ type: "ADD_MEMBER", member, label: `新增成員 ${name}` }, `已新增成員：${name}`);
+    });
+
+    // 移除成員（事件委派）
+    document.getElementById("members-list").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-remove-member]");
+      if (!btn) return;
+      const id = btn.dataset.removeMember;
+      const member = membersById.get(id);
+      if (!member) return;
+      for (const e of expensesById.values()) {
+        if (e.payerId === id || Object.prototype.hasOwnProperty.call(e.shares, id)) {
+          return setStatus(`無法移除「${member.name}」，仍有消費紀錄關聯此成員（${e.id}）`, true);
+        }
+      }
+      const index = memberOrder.indexOf(id);
+      executeAction({ type: "REMOVE_MEMBER", member: { ...member }, index, label: `移除成員 ${member.name}` }, `已移除成員：${member.name}`);
+    });
+
+    // 全選分攤人
+    document.getElementById("btn-select-all").addEventListener("click", () => {
+      document.querySelectorAll(".part-check").forEach(cb => cb.checked = true);
+    });
+
+    // 新增消費
+    document.getElementById("btn-add-exp").addEventListener("click", () => {
+      const title = document.getElementById("exp-title").value.trim();
+      const amountRaw = document.getElementById("exp-amount").value.trim();
+      const amount = Number(amountRaw);
+      const payerId = document.getElementById("exp-payer").value;
+      const selected = Array.from(document.querySelectorAll(".part-check:checked")).map(cb => cb.value);
+
+      if (memberOrder.length === 0) return setStatus("請先新增成員", true);
+      if (!title) return setStatus("請輸入消費項目", true);
+      if (!Number.isInteger(amount) || amount <= 0) return setStatus("金額必須是正整數", true);
+      if (!membersById.has(payerId)) return setStatus("請選擇先付人", true);
+      if (selected.length === 0) return setStatus("請至少勾選一位分攤成員", true);
+
+      // 精準整數平分，餘數 +1 分配給前 rem 位，保證總和等於 amount
+      const base = Math.floor(amount / selected.length);
+      const rem = amount % selected.length;
+      const shares = {};
+      selected.forEach((pid, idx) => {
+        shares[pid] = base + (idx < rem ? 1 : 0);
+      });
+
+      const expense = {
+        id: fmtExpenseId(nextExpenseSeq++),
+        title,
+        amount,
+        payerId,
+        shares
+      };
+      document.getElementById("exp-title").value = "";
+      document.getElementById("exp-amount").value = "";
+      executeAction({ type: "ADD_EXPENSE", expense, label: `新增消費 ${expense.id}` }, `已新增消費 ${expense.id}（${title} NT$${amount}）`);
+    });
+
+    // 刪除消費（事件委派）
+    document.getElementById("expenses-tbody").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("[data-del-exp]");
+      if (!btn) return;
+      const id = btn.dataset.delExp;
+      const exp = expensesById.get(id);
+      if (!exp) return;
+      const index = expenseOrder.indexOf(id);
+      executeAction(
+        { type: "DELETE_EXPENSE", expense: { ...exp, shares: { ...exp.shares } }, index, label: `刪除消費 ${id}` },
+        `已刪除消費 ${id}`
+      );
+    });
+
+    // 編號查詢（Map O(1)）
+    document.getElementById("btn-lookup").addEventListener("click", () => {
+      const rawId = document.getElementById("lookup-id").value.trim().toUpperCase();
+      const box = document.getElementById("lookup-result");
+      box.style.display = "block";
+      if (!rawId) {
+        box.textContent = "請輸入消費編號（例如 E0001）";
+        return;
+      }
+      const exp = expensesById.get(rawId);
+      if (!exp) {
+        box.textContent = `查無消費編號：${rawId}`;
+        return;
+      }
+      const payerName = membersById.get(exp.payerId)?.name || exp.payerId;
+      const detail = Object.entries(exp.shares)
+        .map(([pid, amt]) => `${membersById.get(pid)?.name || pid} ${amt}元`).join("、");
+      box.textContent = `找到紀錄 ${exp.id}｜項目：${exp.title}｜金額：${exp.amount} 元｜先付人：${payerName}｜分攤：${detail}`;
+    });
+
+    // Undo / Redo
+    document.getElementById("btn-undo").addEventListener("click", undoAction);
+    document.getElementById("btn-redo").addEventListener("click", redoAction);
+
+    // 載入範例資料（虛構測試資料）
+    document.getElementById("btn-load-demo").addEventListener("click", () => {
+      const before = cloneState();
+      const after = {
+        members: [
+          { id: "M01", name: "小明" },
+          { id: "M02", name: "小華" },
+          { id: "M03", name: "小美" },
+          { id: "M04", name: "阿傑" }
+        ],
+        expenses: [
+          { id: "E0001", title: "晚餐燒肉", amount: 2400, payerId: "M01", shares: { M01: 600, M02: 600, M03: 600, M04: 600 } },
+          { id: "E0002", title: "計程車費", amount: 450,  payerId: "M02", shares: { M01: 150, M02: 150, M03: 150 } },
+          { id: "E0003", title: "飲料點心", amount: 350,  payerId: "M03", shares: { M01: 88, M02: 88, M03: 87, M04: 87 } },
+          { id: "E0004", title: "KTV 包廂", amount: 1200, payerId: "M04", shares: { M01: 300, M02: 300, M03: 300, M04: 300 } }
+        ],
+        nextMemberSeq: 5,
+        nextExpenseSeq: 5
+      };
+      executeAction({ type: "BATCH_REPLACE", before, after, label: "載入範例群組" }, "已載入範例資料（4 位成員、4 筆消費）");
+    });
+
+    // 清空重置
+    document.getElementById("btn-clear-all").addEventListener("click", () => {
+      const before = cloneState();
+      const after = { members: [], expenses: [], nextMemberSeq: 1, nextExpenseSeq: 1 };
+      document.getElementById("lookup-result").style.display = "none";
+      executeAction({ type: "BATCH_REPLACE", before, after, label: "清空重置" }, "已清空全部資料（可按 Undo 復原）");
+    });
+
+    // 啟動初始化
+    initFromStorage();
+    render();
+  </script>
+</body>
+</html>
