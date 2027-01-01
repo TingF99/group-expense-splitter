@@ -38,8 +38,3 @@
    ![undo](screenshots/03-undo.png)
 4. 餘數精準分配與邊界驗證（總和校驗為 0）：`screenshots/04-edge.png`
    ![edge](screenshots/04-edge.png)
-
-## AI 協作說明與心得
-- **AI 協作分工**：本專案的 HTML/CSS/JS 介面骨架、`BinaryHeap`／`Stack` 實作初稿與文件架構由 AI 協助產生；我負責本機與 GitHub Pages 部署、實際操作測試、截圖驗證以及下方心得撰寫。
-- **遇到什麼問題與怎麼解決（自行填寫）**：
-  （請在這裡用自己的話寫 100～200 字，例如：測試時發現的金額除不盡餘數怎麼驗算、GitHub Pages 開啟與推上倉庫時遇到的問題、對 Heap＋Stack＋Map 的體會。）
